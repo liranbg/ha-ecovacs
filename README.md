@@ -1,0 +1,32 @@
+# Ecovacs integration from Home Assistant, with local changes
+
+This is not a new integration, and it is not a fork of all of Home Assistant.
+
+The first commit is an unmodified copy of the built-in Ecovacs integration from [home-assistant/core](https://github.com/home-assistant/core) tag **2026.12.3**, commit [`88cf139e2cae5a6b00e7c4ee747b0cf28178b572`](https://github.com/home-assistant/core/tree/88cf139e2cae5a6b00e7c4ee747b0cf28178b572/homeassistant/components/ecovacs), path `homeassistant/components/ecovacs`. The files are at `custom_components/ecovacs` only so Home Assistant loads them instead of the built-in copy. Copyright in that code stays with the Home Assistant authors. The license is Apache-2.0 (`LICENSE.md`). See `NOTICE`.
+
+GitHub cannot fork one directory of Core. This repository is that directory, imported, plus a second commit that contains only the local changes.
+
+## Local changes
+
+Everything not listed here matches Core 2026.12.3.
+
+- **Cloud login.** `auth_patch.py`, called from `config_flow.py` and `controller.py`, uses Ecovacs login v2 (`login2`, then email risk check, then `loginByRiskVerify`). The password is sent as the real password, not an MD5. `legacy=True` is used only when a self-hosted REST URL is set.
+- **T90S PRO OMNI.** Device class `298z64` is missing from deebot-client 18.9.0. `__init__.py` loads `t90s_profile.py`, taken from [DeebotUniverse/client.py pull 2012](https://github.com/DeebotUniverse/client.py/pull/2012) (`p5dr5n`, commit `fb21b7d62adaad353027a7b0e2f6120836caee0d`). That profile uses `CleanV2`, `CleanAreaV2`, and map info v2. It is not Home Assistant code.
+- **Cleaning path.** `trace_fix.py` turns trace steps longer than 40 raw units into breaks. The robot sends the old point list, and a few inserted points were drawn as lines across the map.
+- **Room names and heading.** `room_labels.py` writes each room name on its shape and draws a facing arrow on the robot dot. The library drops the heading angle. Map Y is flipped, so the arrow uses the opposite rotation.
+- **Manifest.** `version` is `2026.12.3.1`. The code owners are still `@mib1185`, `@edenhaus`, and `@Augar`.
+
+Home Assistant config that is not in this repo: the vacuum `area_mapping` for Kitchen, Dining, Living Room, and Entrance, the Cleaning robot dashboard, and `script.bono_clean_rooms`.
+
+## Install
+
+Copy `custom_components/ecovacs` to `/config/custom_components/ecovacs` and restart Home Assistant Core. Remove that directory when Core ships login v2 and this device class.
+
+## Updating
+
+When Core's Ecovacs component changes:
+
+1. Copy the new `homeassistant/components/ecovacs` tree over `custom_components/ecovacs`.
+2. Reapply the local pieces: `auth_patch.py` plus the login call sites, the `298z64` hook and `t90s_profile.py`, `trace_fix.py`, and `room_labels.py` with its `image.py` calls.
+3. Bump `manifest.json` `version` to the Core version plus a local suffix.
+4. Do not take the map renderer from an unreleased deebot-client wheel unless that wheel is what Core requires.

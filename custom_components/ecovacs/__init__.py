@@ -12,6 +12,27 @@ from .controller import EcovacsConfigEntry, EcovacsController
 from .services import async_setup_services
 from .util import get_client_device_id
 
+# T90S PRO OMNI (class 298z64) is not in deebot-client 18.9.0. Use the
+# unmerged T90S profile from DeebotUniverse/client.py PR 2012 (p5dr5n):
+# CleanV2, CleanAreaV2, and map info v2. Not the older T90 Pro profile.
+import deebot_client.api_client as _deebot_api_client
+import deebot_client.hardware as _deebot_hardware
+
+from .t90s_profile import get_device_info as _t90s_profile
+
+_ORIG_DEVICE_INFO = _deebot_hardware.get_static_device_info
+
+
+async def _t90s_device_info(class_: str):
+    if class_ == "298z64":
+        return _t90s_profile()
+    return await _ORIG_DEVICE_INFO(class_)
+
+
+_deebot_hardware.get_static_device_info = _t90s_device_info
+_deebot_api_client.get_static_device_info = _t90s_device_info
+_deebot_hardware._NOT_FOUND.discard("298z64")
+
 PLATFORMS = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
