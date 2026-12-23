@@ -1,0 +1,12 @@
+This repository starts from the Ecovacs integration shipped in Home Assistant Core.
+
+Source: https://github.com/home-assistant/core/tree/88cf139e2cae5a6b00e7c4ee747b0cf28178b572/homeassistant/components/ecovacs
+Tag: 2026.12.3
+Commit: 88cf139e2cae5a6b00e7c4ee747b0cf28178b572
+Original path: homeassistant/components/ecovacs
+
+That code is an unmodified copy, placed at custom_components/ecovacs so Home Assistant loads it in place of the built-in integration. Copyright remains with the Home Assistant authors. It is licensed under the Apache License, Version 2.0. See LICENSE.md.
+
+This is not a fork of the Home Assistant Core repository. Core has no separate repository for this one integration.
+
+Later commits are local modifications on top of that copy. They are described in README.md. One added file, t90s_profile.py, is taken from DeebotUniverse/client.py pull request 2012, commit fb21b7d62adaad353027a7b0e2f6120836caee0d, and is not Home Assistant code and not original work from this repository.
