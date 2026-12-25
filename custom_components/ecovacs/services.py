@@ -7,6 +7,7 @@ from homeassistant.components.vacuum import DOMAIN as VACUUM_DOMAIN
 from homeassistant.core import HomeAssistant, SupportsResponse, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import service
+from homeassistant.helpers.typing import VolDictType
 
 from .const import DOMAIN
 
@@ -18,14 +19,12 @@ class EcovacsService(StrEnum):
     SET_ROOM_CLEAN_SETTINGS = "set_room_clean_settings"
 
 
-_SET_ROOM_CLEAN_SETTINGS_SCHEMA = vol.Schema(
-    {
-        vol.Required("room"): vol.Any(int, cv.string),
-        vol.Optional("passes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=4)),
-        vol.Optional("suction"): vol.Any(int, cv.string),
-        vol.Optional("water"): vol.Any(int, cv.string),
-    }
-)
+_SET_ROOM_CLEAN_SETTINGS_SCHEMA: VolDictType = {
+    vol.Required("room"): vol.Any(int, cv.string),
+    vol.Optional("passes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=4)),
+    vol.Optional("suction"): vol.Any(int, cv.string),
+    vol.Optional("water"): vol.Any(int, cv.string),
+}
 
 
 @callback

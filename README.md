@@ -15,7 +15,7 @@ Everything not listed here matches Core 2026.12.3.
 - **Per-room clean settings.** `room_settings.py` reads `<count>-<speed>-<water>` from `getMapSet_V2` and writes it with `setMapSet_V2` (`cleanset`, `act: mod`). The vacuum attribute `room_clean_settings` shows the current values. The service `ecovacs.set_room_clean_settings` changes one room. Water here is the map level (`low`/`medium`/`high`/`ultrahigh`), not the 0-50 custom water amount.
 - **Cleaning path.** `trace_fix.py` turns trace steps longer than 40 raw units into breaks. The robot sends the old point list, and a few inserted points were drawn as lines across the map.
 - **Room names and heading.** `room_labels.py` writes each room name on its shape and draws a facing arrow on the robot dot. The library drops the heading angle. Map Y is flipped, so the arrow uses the opposite rotation.
-- **Manifest.** `version` is `2026.12.3.2`. The code owners are still `@mib1185`, `@edenhaus`, and `@Augar`.
+- **Manifest.** `version` is `2026.12.3.3`. The code owners are still `@mib1185`, `@edenhaus`, and `@Augar`.
 
 Home Assistant config that is not in this repo: the vacuum `area_mapping` for Kitchen, Dining, Living Room, and Entrance, the Cleaning robot dashboard, and `script.bono_clean_rooms`.
 
