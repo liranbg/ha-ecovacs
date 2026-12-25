@@ -25,13 +25,25 @@ from homeassistant.components.vacuum import (
     VacuumEntityFeature,
 )
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import slugify
 
 from .const import DOMAIN
 from .controller import EcovacsConfigEntry
 from .entity import EcovacsEntity, EcovacsLegacyEntity
+from .room_settings import (
+    RoomCleanSetting,
+    RoomCleanSettingsEvent,
+    SetRoomCleanSettings,
+    command_accepted,
+    is_t90s,
+    match_known_room,
+    parse_passes,
+    parse_suction,
+    parse_water,
+    resolve_room_clean_change,
+)
 from .util import get_name_key
 
 _LOGGER = logging.getLogger(__name__)
@@ -208,6 +220,7 @@ _STATE_TO_VACUUM_STATE = {
 }
 
 _ATTR_ROOMS = "rooms"
+_ATTR_ROOM_CLEAN_SETTINGS = "room_clean_settings"
 
 
 class EcovacsVacuum(
@@ -237,6 +250,7 @@ class EcovacsVacuum(
         super().__init__(device, device.capabilities)
 
         self._room_event: RoomsEvent | None = None
+        self._room_clean_settings: RoomCleanSettingsEvent | None = None
         self._maps: dict[str, Map] = {}
         self._clean_count = 1
 
@@ -284,6 +298,12 @@ class EcovacsVacuum(
 
             self._subscribe(map_caps.rooms.event, on_rooms)
 
+            async def on_room_clean_settings(event: RoomCleanSettingsEvent) -> None:
+                self._room_clean_settings = event
+                self.async_write_ha_state()
+
+            self._subscribe(RoomCleanSettingsEvent, on_room_clean_settings)
+
             async def on_map_info(event: CachedMapInfoEvent) -> None:
                 self._maps = {map_obj.id: map_obj for map_obj in event.maps}
                 self._check_segments_changed()
@@ -299,24 +319,27 @@ class EcovacsVacuum(
         is lowercase snake_case.
         """
         rooms: dict[str, Any] = {}
-        if self._room_event is None:
-            return rooms
+        if self._room_event is not None:
+            for room in self._room_event.rooms:
+                # convert room name to snake_case to meet the convention
+                room_name = slugify(room.name)
+                room_values = rooms.get(room_name)
+                if room_values is None:
+                    rooms[room_name] = room.id
+                elif isinstance(room_values, list):
+                    room_values.append(room.id)
+                else:
+                    # Convert from int to list
+                    rooms[room_name] = [room_values, room.id]
 
-        for room in self._room_event.rooms:
-            # convert room name to snake_case to meet the convention
-            room_name = slugify(room.name)
-            room_values = rooms.get(room_name)
-            if room_values is None:
-                rooms[room_name] = room.id
-            elif isinstance(room_values, list):
-                room_values.append(room.id)
-            else:
-                # Convert from int to list
-                rooms[room_name] = [room_values, room.id]
-
-        return {
-            _ATTR_ROOMS: rooms,
-        }
+        attributes: dict[str, Any] = {}
+        if self._room_event is not None:
+            attributes[_ATTR_ROOMS] = rooms
+        if self._room_clean_settings is not None:
+            attributes[_ATTR_ROOM_CLEAN_SETTINGS] = _room_clean_settings_attribute(
+                self._room_clean_settings
+            )
+        return attributes
 
     @override
     async def async_set_fan_speed(self, fan_speed: str, **kwargs: Any) -> None:
@@ -424,6 +447,134 @@ class EcovacsVacuum(
             )
 
         return await self._device.execute_command(position_commands[0])
+
+    async def async_set_room_clean_settings(
+        self,
+        room: str | int,
+        passes: int | None = None,
+        suction: str | int | None = None,
+        water: str | int | None = None,
+    ) -> None:
+        """Set the stored passes, suction, and water level for one room."""
+        if not is_t90s(self._device.device_info.get("class")):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="room_clean_settings_unsupported",
+            )
+
+        map_id = self._room_map_id()
+        if map_id is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="room_clean_settings_no_map",
+            )
+
+        try:
+            room_id, room_name = match_known_room(
+                room, self._known_rooms(), slugify
+            )
+        except ValueError as err:
+            if str(err) == "ambiguous":
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="room_clean_settings_ambiguous_room",
+                    translation_placeholders={"room": str(room)},
+                ) from err
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="room_clean_settings_unknown_room",
+                translation_placeholders={"room": str(room)},
+            ) from err
+
+        current = self._stored_room_clean_setting(room_id)
+
+        try:
+            parsed_passes = None if passes is None else parse_passes(passes)
+            parsed_suction = None if suction is None else parse_suction(suction)
+            parsed_water = None if water is None else parse_water(water)
+            next_passes, next_suction, next_water = resolve_room_clean_change(
+                current,
+                passes=parsed_passes,
+                suction=parsed_suction,
+                water=parsed_water,
+            )
+        except (TypeError, ValueError) as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="room_clean_settings_invalid",
+                translation_placeholders={"detail": str(err)},
+            ) from err
+
+        room_id = current.room_id if current is not None else room_id
+        response = await self._device.execute_command(
+            SetRoomCleanSettings(
+                map_id, room_id, next_passes, next_suction, next_water
+            )
+        )
+        if not command_accepted(response):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="room_clean_settings_failed",
+            )
+
+        self._store_room_clean_setting(
+            map_id,
+            RoomCleanSetting(
+                room_id=room_id,
+                name=room_name if current is None else current.name,
+                passes=next_passes,
+                suction=next_suction,
+                water=next_water,
+            ),
+        )
+
+    def _room_map_id(self) -> str | None:
+        """Return the map id from the last settings or room event."""
+        if self._room_clean_settings is not None:
+            return self._room_clean_settings.map_id
+        if self._room_event is not None:
+            return self._room_event.map_id
+        return None
+
+    def _known_rooms(self) -> list[tuple[int, str]]:
+        """Return room ids and names from the map, then any settings-only rows."""
+        rooms: dict[int, str] = {}
+        if self._room_event is not None:
+            for room in self._room_event.rooms:
+                rooms[room.id] = room.name
+        if self._room_clean_settings is not None:
+            for item in self._room_clean_settings.rooms:
+                rooms.setdefault(item.room_id, item.name)
+        return list(rooms.items())
+
+    def _stored_room_clean_setting(self, room_id: int) -> RoomCleanSetting | None:
+        """Return the last parsed clean config for this room, if it had one."""
+        if self._room_clean_settings is None:
+            return None
+        return next(
+            (
+                item
+                for item in self._room_clean_settings.rooms
+                if item.room_id == room_id
+            ),
+            None,
+        )
+
+    def _store_room_clean_setting(self, map_id: str, updated: RoomCleanSetting) -> None:
+        """Keep the attribute in step with a write the robot accepted."""
+        previous = (
+            ()
+            if self._room_clean_settings is None
+            else self._room_clean_settings.rooms
+        )
+        rooms = [
+            updated if item.room_id == updated.room_id else item for item in previous
+        ]
+        if all(item.room_id != updated.room_id for item in rooms):
+            rooms.append(updated)
+        self._device.events.notify(
+            RoomCleanSettingsEvent(map_id=map_id, rooms=tuple(rooms))
+        )
 
     @callback
     def _check_segments_changed(self) -> None:
@@ -536,6 +687,19 @@ class EcovacsVacuum(
                 self._clean_count,
             )
         )
+
+
+def _room_clean_settings_attribute(
+    event: RoomCleanSettingsEvent,
+) -> dict[str, Any]:
+    """Build the vacuum attribute for the last map read."""
+    rooms: dict[str, Any] = {}
+    for item in event.rooms:
+        key = slugify(item.name) or f"room_{item.room_id}"
+        if key in rooms:
+            key = f"{key}_{item.room_id}"
+        rooms[key] = item.as_dict()
+    return {"map_id": event.map_id, "rooms": rooms}
 
 
 @callback

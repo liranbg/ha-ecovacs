@@ -46,7 +46,6 @@ from deebot_client.commands.json.life_span import GetLifeSpan, ResetLifeSpan
 from deebot_client.commands.json.map import (
     GetCachedMapInfo,
     GetMapInfoV2,
-    GetMapSetV2,
     GetMapTrace,
 )
 from deebot_client.commands.json.mop_auto_wash_frequency import (
@@ -107,6 +106,8 @@ from deebot_client.events import (
 from deebot_client.events.auto_empty import AutoEmptyEvent
 from deebot_client.events.mop_auto_wash_frequency import MopAutoWashFrequencyEvent
 from deebot_client.models import CleanMode, StaticDeviceInfo
+
+from .room_settings import T90GetMapSetV2
 
 
 class T90CleanArea(CleanAreaV2):
@@ -212,7 +213,7 @@ def get_device_info() -> StaticDeviceInfo:
                 position=CapabilityEvent(PositionsEvent, [GetPos()]),
                 relocation=CapabilityExecute(SetRelocationState),
                 rooms=CapabilityEvent(RoomsEvent, [GetCachedMapInfo()]),
-                set=CapabilityExecute(GetMapSetV2),
+                set=CapabilityExecute(T90GetMapSetV2),
                 trace=CapabilityEvent(MapTraceEvent, [GetMapTrace()]),
             ),
             network=CapabilityEvent(NetworkInfoEvent, [GetNetInfo()]),

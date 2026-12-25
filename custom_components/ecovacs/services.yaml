@@ -3,3 +3,39 @@ raw_get_positions:
     entity:
       domain: vacuum
       integration: ecovacs
+set_room_clean_settings:
+  target:
+    entity:
+      domain: vacuum
+      integration: ecovacs
+  fields:
+    room:
+      required: true
+      example: kitchen
+      selector:
+        text:
+    passes:
+      example: 2
+      selector:
+        number:
+          min: 1
+          max: 4
+          mode: slider
+    suction:
+      example: quiet
+      selector:
+        select:
+          options:
+            - quiet
+            - normal
+            - max
+            - max_plus
+    water:
+      example: low
+      selector:
+        select:
+          options:
+            - low
+            - medium
+            - high
+            - ultrahigh
