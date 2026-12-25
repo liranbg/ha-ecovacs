@@ -113,11 +113,13 @@ class T90CleanArea(CleanAreaV2):
     """Room clean for this robot.
 
     Home Assistant asks for spotArea. This firmware rejects that and expects
-    freeClean, with the pass count as the first value: ``<passes>,<room>[,<room>]``.
+    freeClean, with one ``1,<room>`` pair per room joined by ``;``. The leading
+    1 marks a room; it is not the pass count, which is set with setCleanCount.
     """
 
     def __init__(self, mode: CleanMode, area: list[int | float], cleanings: int = 1) -> None:
         super().__init__(CleanMode.FREE_CLEAN, area, cleanings)
+        self._additional_content["value"] = ";".join(f"1,{room}" for room in area)
 
 
 def get_device_info() -> StaticDeviceInfo:
