@@ -9,7 +9,7 @@ from typing import Any, override
 from urllib.parse import urlparse
 
 from aiohttp import ClientError
-from deebot_client.authentication import Authenticator, create_rest_config
+from deebot_client.authentication import create_rest_config
 from deebot_client.const import UNDEFINED, UndefinedType
 from deebot_client.exceptions import (
     DeviceVerificationRequiredError,
@@ -18,7 +18,6 @@ from deebot_client.exceptions import (
     MqttError,
 )
 from deebot_client.mqtt_client import MqttClient, create_mqtt_config
-from deebot_client.util import md5
 import probatio
 
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigFlow, ConfigFlowResult
@@ -34,6 +33,7 @@ from homeassistant.helpers import aiohttp_client, selector
 from homeassistant.helpers.typing import VolDictType
 from homeassistant.util.ssl import get_default_no_verify_context
 
+from .auth_patch import Authenticator
 from .const import (
     CONF_ACCOUNT_CREDENTIALS,
     CONF_OVERRIDE_MQTT_URL,
@@ -170,7 +170,8 @@ class EcovacsConfigFlow(ConfigFlow, domain=DOMAIN):
                 override_rest_url=user_input.get(CONF_OVERRIDE_REST_URL),
             ),
             user_input[CONF_USERNAME],
-            md5(user_input[CONF_PASSWORD]),
+            user_input[CONF_PASSWORD],
+            legacy=self_hosted,
         )
         return self._authenticator
 

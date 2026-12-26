@@ -10,7 +10,10 @@ from homeassistant.helpers.typing import ConfigType
 from .const import CONF_OVERRIDE_REST_URL, DOMAIN
 from .controller import EcovacsConfigEntry, EcovacsController
 from .services import async_setup_services
+from .t90s_patch import install as install_t90s_patch
 from .util import get_client_device_id
+
+install_t90s_patch()
 
 PLATFORMS = [
     Platform.BINARY_SENSOR,

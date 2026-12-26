@@ -1,0 +1,5 @@
+{
+  "name": "Ecovacs for this Home Assistant",
+  "render_readme": true,
+  "homeassistant": "2026.12.3"
+}

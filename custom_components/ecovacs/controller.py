@@ -8,7 +8,7 @@ import logging
 import ssl
 
 from deebot_client.api_client import ApiClient
-from deebot_client.authentication import Authenticator, create_rest_config
+from deebot_client.authentication import create_rest_config
 from deebot_client.const import UNDEFINED, UndefinedType
 from deebot_client.device import Device
 from deebot_client.events import FirmwareEvent, NetworkInfoEvent
@@ -19,7 +19,6 @@ from deebot_client.exceptions import (
 )
 from deebot_client.models import AccountCredentials
 from deebot_client.mqtt_client import MqttClient, create_mqtt_config
-from deebot_client.util import md5
 from deebot_client.util.continents import get_continent, get_continent_url_postfix
 from sucks import EcoVacsAPI, VacBot
 
@@ -35,6 +34,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import aiohttp_client, device_registry as dr
 from homeassistant.util.ssl import get_default_no_verify_context
 
+from .auth_patch import Authenticator
 from .const import (
     CONF_ACCOUNT_CREDENTIALS,
     CONF_OVERRIDE_MQTT_URL,
@@ -70,7 +70,8 @@ class EcovacsController:
                 override_rest_url=rest_url,
             ),
             config[CONF_USERNAME],
-            md5(config[CONF_PASSWORD]),
+            config[CONF_PASSWORD],
+            legacy=bool(rest_url),
             # Renewing with the stored account credentials avoids the password
             # login, which keeps asking some accounts for device verification
             account_credentials=(

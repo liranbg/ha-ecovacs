@@ -424,6 +424,24 @@
     },
     "vacuum_send_command_params_required": {
       "message": "Params are required for the command: {command}"
+    },
+    "room_clean_settings_unsupported": {
+      "message": "Per-room clean settings are only available on the T90S PRO OMNI."
+    },
+    "room_clean_settings_no_map": {
+      "message": "The vacuum map has not loaded yet, so room clean settings cannot be changed."
+    },
+    "room_clean_settings_unknown_room": {
+      "message": "Room {room} is not on the current map."
+    },
+    "room_clean_settings_ambiguous_room": {
+      "message": "More than one room is named {room}. Use the room id."
+    },
+    "room_clean_settings_invalid": {
+      "message": "{detail}"
+    },
+    "room_clean_settings_failed": {
+      "message": "The robot did not accept the room clean settings."
     }
   },
   "selector": {
@@ -438,6 +456,28 @@
     "raw_get_positions": {
       "description": "Retrieves a raw response containing the positions of the chargers and the device itself.",
       "name": "Get raw positions"
+    },
+    "set_room_clean_settings": {
+      "description": "Sets the stored passes, suction, and water level for one room. Omitted values keep the last value read from the map. Water is the map level (low, medium, high, ultrahigh), not the 0-50 custom water amount.",
+      "name": "Set room clean settings",
+      "fields": {
+        "room": {
+          "description": "Room id, or the room name shown on the vacuum.",
+          "name": "Room"
+        },
+        "passes": {
+          "description": "How many times to clean this room, from 1 to 4.",
+          "name": "Passes"
+        },
+        "suction": {
+          "description": "Suction for this room: quiet, normal, max, or max_plus.",
+          "name": "Suction"
+        },
+        "water": {
+          "description": "Map water level for this room: low, medium, high, or ultrahigh.",
+          "name": "Water"
+        }
+      }
     }
   }
 }

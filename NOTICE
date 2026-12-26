@@ -9,4 +9,4 @@ That code is an unmodified copy, placed at custom_components/ecovacs so Home Ass
 
 This is not a fork of the Home Assistant Core repository. Core has no separate repository for this one integration.
 
-Later commits are local modifications on top of that copy. They are described in README.md. One added file, t90s_profile.py, is taken from DeebotUniverse/client.py pull request 2012, commit fb21b7d62adaad353027a7b0e2f6120836caee0d, and is not Home Assistant code and not original work from this repository.
+Later changes are local modifications on top of that copy. They are described in README.md. One added file, t90s_profile.py, is taken from DeebotUniverse/client.py pull request 2012, commit fb21b7d62adaad353027a7b0e2f6120836caee0d, by billraff, with small local changes. It is not Home Assistant code and not original work from this repository. client.py is licensed under the GNU General Public License, version 3 (https://github.com/DeebotUniverse/client.py/blob/dev/LICENSE); that license, not Apache-2.0, applies to the code taken from it.
