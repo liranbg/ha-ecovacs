@@ -1,0 +1,15 @@
+{
+  "did": "8516fbb1-17f1-4194-0000298",
+  "name": "E1234567890000000298",
+  "class": "298z64",
+  "resource": "A8hA",
+  "company": "eco-ng",
+  "bindTs": 1734792100110,
+  "service": {
+    "jmq": "jmq-ngiot-eu.dc.ww.ecouser.net",
+    "mqs": "api-ngiot.dc-eu.ww.ecouser.net"
+  },
+  "deviceName": "DEEBOT T90S PRO OMNI",
+  "nick": "Bono",
+  "status": 1
+}

@@ -1,0 +1,11 @@
+# Official Home Assistant image of the version in use, plus its own test suite.
+ARG HA_VERSION
+FROM ghcr.io/home-assistant/home-assistant:${HA_VERSION}
+ARG HA_VERSION
+RUN git clone -q --depth 1 --branch ${HA_VERSION} https://github.com/home-assistant/core /tmp/core \
+ && cp -r /tmp/core/tests /tmp/core/packages /tmp/core/script /tmp/core/requirements_test*.txt /tmp/core/pyproject.toml /usr/src/homeassistant/ \
+ && rm -rf /tmp/core \
+ && cd /usr/src/homeassistant \
+ && uv pip install --system --index-strategy unsafe-best-match -r requirements_test.txt ./packages/pytest-homeassistant \
+ && python3 -c 'import json;m=json.load(open("homeassistant/components/ecovacs/manifest.json"));print("\n".join(m["requirements"]))' > /tmp/r.txt \
+ && uv pip install --system --index-strategy unsafe-best-match -r /tmp/r.txt

@@ -198,7 +198,7 @@ def test_room_clean_still_uses_room_marker_not_pass_count() -> None:
     """HEAD sends 1,<room> pairs. The leading 1 is not the pass count."""
     command = t90s_profile.T90CleanArea(CleanMode.SPOT_AREA, [0, 3], 4)
 
-    assert command._additional_content == {
+    assert command._args["content"] == {
         "type": "freeClean",
         "value": "1,0;1,3",
     }

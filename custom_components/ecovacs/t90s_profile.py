@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from deebot_client.capabilities import (
     Capabilities,
     CapabilityClean,
@@ -30,6 +32,7 @@ from deebot_client.commands.json.charge import Charge
 from deebot_client.commands.json.charge_state import GetChargeState
 from deebot_client.commands.json.child_lock import GetChildLock, SetChildLock
 from deebot_client.commands.json.clean import (
+    CleanAction,
     CleanAreaV2,
     CleanV2,
 )
@@ -119,8 +122,15 @@ class T90CleanArea(CleanAreaV2):
     """
 
     def __init__(self, mode: CleanMode, area: list[int | float], cleanings: int = 1) -> None:
+        self._rooms = ";".join(f"1,{room}" for room in area)
         super().__init__(CleanMode.FREE_CLEAN, area, cleanings)
-        self._additional_content["value"] = ";".join(f"1,{room}" for room in area)
+
+    def _get_args(self, action: CleanAction) -> dict[str, Any]:
+        # The payload is built during __init__, so the value must be set here.
+        args = super()._get_args(action)
+        if action == CleanAction.START:
+            args["content"]["value"] = self._rooms
+        return args
 
 
 def get_device_info() -> StaticDeviceInfo:

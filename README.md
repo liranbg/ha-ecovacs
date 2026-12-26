@@ -15,7 +15,7 @@ Everything not listed here matches Core 2026.12.3.
 - **Per-room clean settings.** `room_settings.py` reads `<count>-<speed>-<water>` from `getMapSet_V2` and writes it with `setMapSet_V2` (`cleanset`, `act: mod`). The vacuum attribute `room_clean_settings` shows the current values. The service `ecovacs.set_room_clean_settings` changes one room. Water here is the map level (`low`/`medium`/`high`/`ultrahigh`), not the 0-50 custom water amount.
 - **Cleaning path.** `trace_fix.py` turns trace steps longer than 40 raw units into breaks. The robot sends the old point list, and a few inserted points were drawn as lines across the map.
 - **Room names and heading.** `room_labels.py` writes each room name on its shape and draws a facing arrow on the robot dot. The library drops the heading angle. Map Y is flipped, so the arrow uses the opposite rotation.
-- **Manifest.** `version` is `2026.12.3.3`. The code owners are still `@mib1185`, `@edenhaus`, and `@Augar`.
+- **Manifest.** `version` is `2026.12.3.4`. The code owners are still `@mib1185`, `@edenhaus`, and `@Augar`.
 
 Home Assistant config that is not in this repo: the vacuum `area_mapping` for Kitchen, Dining, Living Room, and Entrance, the Cleaning robot dashboard, and `script.bono_clean_rooms`.
 
@@ -31,3 +31,13 @@ When Core's Ecovacs component changes:
 2. Reapply the local pieces: `auth_patch.py` plus the login call sites, the `298z64` hook and `t90s_profile.py`, `room_settings.py` plus its service and vacuum attribute, `trace_fix.py`, and `room_labels.py` with its `image.py` calls.
 3. Bump `manifest.json` `version` to the Core version plus a local suffix.
 4. Do not take the map renderer from an unreleased deebot-client wheel unless that wheel is what Core requires.
+
+## Testing before a deploy
+
+```
+scripts/test_ha.sh [ha-version]
+```
+
+Runs in the official Home Assistant image (default `2026.12.3`, keep it equal to the running version) with no network: the override unit tests, Home Assistant's own Ecovacs suite against this override, and `tests/ha/test_t90s.py`, which sets up the `298z64` device and checks the exact room-clean payload. Only the Ecovacs cloud is mocked, so it cannot show how the robot reacts to a command.
+
+`translations/en.json` is generated from `strings.json` with `python3 -m script.translations develop --integration ecovacs`; regenerate it when the strings change.
